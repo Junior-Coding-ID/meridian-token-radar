@@ -1121,3 +1121,39 @@ tr.selectable:focus-within td {
       color 0.12s;
   }
 }
+
+/* Cover evidence strip: one accounting line + the LOO check, sized to
+   stay legible when the board screenshot is shrunk to a thumbnail. */
+.evidence-strip {
+  background: #143d38;
+  color: #f8fff3;
+  border: 1px solid #143d38;
+  border-radius: 12px;
+  padding: 16px 22px 14px;
+  margin-bottom: 15px;
+}
+.evidence-main {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+.evidence-sub {
+  margin-top: 5px;
+  font: 16px var(--mono);
+  color: var(--gold);
+}
+/* Thin-evidence warning on a detail page whose sector has almost no
+   priced peers of its own. */
+.thin-badge {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1.5px solid #b07d2b;
+  border-radius: 8px;
+  background: #fdf3dd;
+  color: #6b4a12;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+}

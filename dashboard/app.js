@@ -39,6 +39,18 @@
   const footer = document.getElementById('footer-snapshot');
   if (footer) footer.textContent = `Snapshot ${M.as_of} · ${M.source}`;
 
+  // Cover evidence strip: the whole snapshot accounted for, plus the
+  // leave-one-out check, in one line a thumbnail can still read. Every
+  // figure is read from the generated data, never typed in by hand.
+  function evidenceStripHtml() {
+    const watchRanked = rows.filter((r) => r.cohort === 'Watchlist').length;
+    const x = M.crosscheck;
+    return `<section class="evidence-strip" aria-label="Coverage and crosscheck evidence">
+      <p class="evidence-main">${C.input} = ${C.ranked} ranked (${watchRanked}/${C.watchlist} watchlist) + ${C.recorded} recorded (${C.priced} priced) + ${C.excluded} aside, each with a reason</p>
+      <p class="evidence-sub">Leave-one-out n=${x.n} · median error ×${x.median_factor.toFixed(2)} vs baseline ×${x.baseline_factor.toFixed(2)} · ${x.within2}/${x.n} within 2×</p>
+    </section>`;
+  }
+
   // ------------------------------------------------------------ table state
   const state = { q: '', category: '', cohort: 'All', sort: 'rank', page: 0 };
   const PAGE = 25;
@@ -165,6 +177,7 @@
       <h1>Which unpriced protocol would be worth what — if it launched?</h1>
       <p>147 protocols with no live token, valued off 89 priced peers. Every number below is reproducible from the snapshot in board.json.</p></div>
       <div class="datebox"><span class="fieldname">Snapshot</span><span>${esc(utc.format(new Date(`${M.as_of}T00:00:00Z`)))}</span></div></div>
+    ${evidenceStripHtml()}
     <div class="hero-grid">
       <section class="curve"><div class="curve-top"><h2>Valuation curve</h2><span class="cap">Implied multiple × TVL · log scales</span></div>
         ${curveSvg()}<div class="curve-note">Gold dots are the top 5 · ${esc(M.model)}</div></section>
@@ -249,7 +262,8 @@
     <a class="back" href="#view=radar">← Back to the radar</a>
     <section class="detailhero"><div><p class="eyebrow">Rank #${r.rank} · ${esc(r.cohort)}</p>
       <h1>${esc(r.name)}</h1>
-      <div class="tags"><span class="tag">${esc(r.category)}</span><span class="tag">${esc(v.family ?? 'No family')}</span><span class="tag">${esc(r.chains.join(', '))}</span></div></div>
+      <div class="tags"><span class="tag">${esc(r.category)}</span><span class="tag">${esc(v.family ?? 'No family')}</span><span class="tag">${esc(r.chains.join(', '))}</span></div>
+      ${v.sector_n <= 2 ? `<p class="thin-badge">Thin sector evidence · sector_n=${v.sector_n} — this estimate leans on family (${v.family_n}) and pool (${v.pool_n}) shrinkage, not on sector peers alone</p>` : ''}</div>
       <div class="bigval"><span class="cap">Implied value at launch</span><strong>${money(r.implied_value_usd)}</strong>
       <span class="mono">Peer range ${money(v.low)} – ${money(v.high)}</span><br><span class="mono">Multiple ×${v.multiple.toFixed(3)} (low ×${v.lower_multiple.toFixed(3)} · high ×${v.upper_multiple.toFixed(3)})</span></div></section>
     <div class="detailgrid"><div class="col">
@@ -324,7 +338,8 @@
         </ul>
         <p class="small" style="margin-top:10px">Each priced peer is removed in turn, the pooled multiple is refit without it, and its cap is predicted from its TVL with its own growth and age factors. The pooled model beats the global-median baseline.</p></section>
       <section class="panel"><div class="panelhead"><h2>Aside, by reason</h2><span class="cap">${C.excluded} records</span></div>
-        <div class="tablewrap"><table><thead><tr><th>Reason</th><th class="num">Count</th></tr></thead><tbody>${statusRows}</tbody></table></div></section>
+        <div class="tablewrap"><table><thead><tr><th>Reason</th><th class="num">Count</th></tr></thead><tbody>${statusRows}</tbody></table></div>
+        <p class="small" style="margin-top:10px">${[...byStatus.values()].sort((a, b) => b - a).join(' + ')} = ${C.excluded} · ${C.ranked} ranked + ${C.recorded} recorded (${C.priced} priced) + ${C.excluded} aside = ${C.input}</p></section>
     </div>
     <section class="panel directory"><div class="sectionhead" style="padding:21px 23px 0"><h2>Recorded protocols</h2><span class="total">${C.recorded} · first 50</span></div>
       <div class="tablewrap"><table><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Cap</th><th>Status</th></tr></thead>
