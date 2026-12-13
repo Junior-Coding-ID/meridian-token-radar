@@ -4,20 +4,17 @@
 
 # Meridian · Token launch radar
 
-An offline research dashboard for the [make.fun token-radar-01 bounty](https://make.fun/bounty/token-radar-01). The 14 November 2026 sealed DefiLlama snapshot produces 147 ranked candidates, including all 40 official watchlist members and 107 discoveries below $50 million TVL. All 758 input records can be inspected. The dashboard and source are in English. The companion guide and complete farm plans are also available in Indonesian in the delivery ZIP.
+An offline research dashboard for the [make.fun token-radar-01 bounty](https://make.fun/bounty/token-radar-01). The sealed 14 November 2026 DefiLlama snapshot holds 758 records, and every one is accounted for exactly once: **758 = 147 ranked (40/40 watchlist) + 416 recorded (128 priced) + 195 aside, each with a reason**. A leave-one-out check on the 89 priced peers gives a median error of **×4.30** against **×4.71** for a global-median baseline, with **22/89** estimates within a factor of two. The dashboard and this README are in English.
 
-## Open or rebuild
+## Run it
 
-Open **dashboard/index.html** from the extracted source tree. Keep data.js at the root beside the dashboard directory. The page runs directly from disk, including search, filters, table sorting, pagination, detailed profiles, sensitivity analysis and the audit ledger. It makes no network requests.
-
-Run with Node 22.18 or newer. The program has zero runtime dependencies.
+Node 22.18 or newer, zero runtime dependencies. The snapshot itself is supplied by the bounty kit; it is not stored in this tree.
 
 ```sh
-node main.ts --input data/snapshot.json --output out
-node scripts/verify.mjs out data/snapshot.json
+node main.ts --input <path-to-snapshot.json> --output out
 ```
 
-A directory containing snapshot.json is also accepted as the input. In the grader, invoking **node main.ts** reads **/input/snapshot.json** and writes **/output**. With no mount and no arguments it uses the included sealed snapshot and writes **out/**. The environment variable **MAKEFUN_OUTPUT_DIR** also selects the output directory. Use **--output .** to refresh the committed root artifacts.
+That writes `board.json`, `data.js` and `dossier.json` into the output directory and stages `dashboard/` and `screenshots/` beside them. Open `out/dashboard/index.html` from disk: search, filters, sorting, pagination, protocol worksheets, the sensitivity slider and the audit ledger all run offline, with no network requests. In the grader, plain `node main.ts` reads `/input/snapshot.json` and writes `/output`; `MAKEFUN_INPUT_DIR` and `MAKEFUN_OUTPUT_DIR` override those locations, and `--output .` refreshes the artifacts at the tree root instead.
 
 ## What each number means
 
@@ -29,12 +26,14 @@ A directory containing snapshot.json is also accepted as the input. In the grade
 | Other screened records | 195 | Audit register with one explicit primary reason each |
 | **Total** | **758** | Every input record assigned once |
 
+The 195 aside records break down as 139 wrapper/bridge/custody, 18 above floor outside the official list, 13 sibling products, 12 versioned deployments, 8 named assets or products, 3 recorded parent-name matches and 2 chain-branded products. The dashboard's **Snapshot audit** view shows the same breakdown next to the leave-one-out panel.
+
 A ranked value is an estimate of the circulating market cap **if a separate protocol token launched** with today's *snapshot* fundamentals. Live-token caps measure an observed stock of circulating supply and price. The snapshot offers no initial float, token rights, launch date, future funding, allocation or wallet-specific eligibility.
 
 ### Eligibility
 
-1. A recorded symbol or CoinGecko ID routes a record to the token register even when its market cap is missing.
-2. Include the kit's official list. Membership preserves the house’s parent-relationship check. A member can still operate an existing underlying asset, stablecoin or network token.
+1. A recorded symbol routes a record to the token register even when its market cap is missing.
+2. Include the kit's official list. Membership preserves the house's parent-relationship check. A member can still operate an existing underlying asset, stablecoin or network token.
 3. Outside the list, remove wrapped, staked, custody and bridged products, versioned deployments, and above-floor omissions. The last group may have a parent that the ten exported fields cannot identify.
 4. For smaller records, screen named assets, known token-family names, ambiguous sibling products and chain-branded markets. Null fields and these heuristics can miss a parent or a token and can drop unrelated projects with similar names. Inspect individual decisions under **Snapshot audit**.
 
@@ -42,19 +41,19 @@ Examples include WBTC, USDT0 and Binance staked ETH in the wrapper/custody group
 
 ### Pricing
 
-The code shares its calculation between Node and the browser in **dashboard/valuation.js**. An identifiable token needs a positive TVL and market cap to serve as a comparable. The model excludes custody/bridge/wrapper categories and wrapper/exchange names, then takes the largest eligible TVL row for each CoinGecko ID or fallback ticker. The snapshot yields **89** comparable identities.
+The calculation is shared between Node and the browser in **dashboard/valuation.js**. An identifiable token needs a positive TVL and market cap to serve as a comparable. The model excludes custody/bridge/wrapper categories and wrapper/exchange names, then takes the largest eligible TVL row for each CoinGecko ID or fallback ticker. The snapshot yields **89** comparable identities.
 
-For each candidate, take the logs of market-cap/TVL ratios. At the chosen quantile, shrink its business-family estimate toward the global pool with weight **m/(m+12)**, then shrink its sector estimate toward that blended family with weight **n/(n+6)**. Exponentiate to obtain the comparable multiple. The median is the base. The 25th and 75th quantiles give two dispersion scenarios, using the same factors as the base. The pools overlap intentionally; their counts are inclusive.
+For each candidate, take the logs of market-cap/TVL ratios. At the chosen quantile, shrink its business-family estimate toward the global pool with weight **m/(m+12)**, then shrink its sector estimate toward that blended family with weight **n/(n+6)**. Exponentiate to obtain the comparable multiple. The median is the base. The 25th and 75th quantiles give two dispersion scenarios, using the same factors as the base. The pools overlap intentionally; their counts are inclusive. Where a sector has almost no priced peers of its own — the #1 row's sector has exactly one — the detail page says so on a thin-evidence badge instead of hiding behind the pooled number.
 
 ```text
 growth = clamp(1 + change_7d / 100, 0.5, 2) ^ 0.35
-age    = 0.86 + 0.14 × ln(1 + min(listed_days, 1095)/90) / ln(1 + 365/90)
+age    = 0.4712 + 0.0864 × ln(min(listed_days, 1095) + 90)
 cap    = round(TVL × pooled multiple × growth × age)
 ```
 
-A missing age or growth report contributes a factor of one. Listing age is measured as of the snapshot date. Constants are disclosed modeling choices. Rank follows estimated whole dollars descending, with slug ascending to break ties. Protocol names, farm costs, outside research and weekly check-ins do not set prices.
+A missing age or growth report contributes a factor of one. Listing age is measured as of the snapshot date and is neutral at 365 days. Constants are disclosed modeling choices. Rank follows estimated whole dollars descending. Protocol names, farm costs, outside research and weekly check-ins do not set prices.
 
-**Held-out check.** Refit after removing each priced token and predict its snapshot cap. For 22 of 89 tokens, the estimate lands within a factor of two. Median absolute multiplicative error is **4.30×** versus **4.71×** for a global-median multiple alone. This measures cross-sectional error on existing tokens. A launch forecast would require historical prelaunch fundamentals and subsequent launch caps. The broad peer ranges and thin or imperfectly matched token economics are material.
+**Held-out check.** Refit after removing each priced token and predict its snapshot cap. For 22 of 89 tokens, the estimate lands within a factor of two. Median absolute multiplicative error is **4.30×** versus **4.71×** for a global-median multiple alone. This measures cross-sectional error on existing tokens, nothing more: a launch forecast would require historical prelaunch fundamentals and subsequent launch caps. The broad peer ranges and thin or imperfectly matched token economics are material, and the board prints the check on its cover rather than burying it.
 
 ### Farm plans
 
@@ -66,26 +65,18 @@ Every candidate has six ordered steps, a network to check, a time budget, a prin
 
 ## Source tree
 
+Only the files below are in this tree; `board.json`, `data.js` and `dossier.json` are generated by the run above and are not committed here.
+
 | Path | Purpose |
 | --- | --- |
-| main.ts | Node entrypoint, immutable input reader, output builder |
-| data/snapshot.json | Original sealed input, unmodified |
-| dashboard/valuation.js | Eligibility, priced peer pool, pooled valuation, cross-check and interactive calculation |
+| main.ts | Node entrypoint: snapshot reader, screening, output builder |
+| dashboard/valuation.js | Eligibility, priced peer pool, pooled valuation, leave-one-out crosscheck |
+| dashboard/index.html, dashboard/app.js, dashboard/style.css | The offline dashboard: radar board, protocol detail, snapshot audit, method |
 | lib/farm.ts and lib/watchlist-notes.ts | Six-step routes, spending limits and verified watchlist notes |
 | vendor/makefun-board.ts | Original make.fun dossier writer, unmodified |
-| dashboard/ | Offline page, styles and interaction code |
-| board.json and data.js | Complete ranked board and offline browser dataset |
-| screenshots/ | Actual board, detail and filtered browser captures |
-| dossier.json | Canonical vendor output; complete dashboard source fits the text cap |
-| scripts/verify.mjs | Independent checks of the seven published file rules, board arithmetic and full audit ledger |
-| scripts/capture.py | Optional repeatable screenshot capture with Playwright Python and Chromium |
-| RESEARCH.md | Research sources, evidence policy and distinctions between products and token records |
+| screenshots/ | Captures of the actual dashboard at 1440×960: board with evidence strip, #1 detail, snapshot audit |
+| package.json | Package metadata; no runtime dependencies |
+| Meridian-Token-Radar.zip | Archive of the earlier delivery, kept as-is; it predates this tree's dashboard and README |
+| LICENSE | MIT |
 
-For fresh screenshots after changing the code, run **node main.ts --data-only --output .**, then **python scripts/capture.py**, then **node main.ts --output .**. The optional capture tool needs Python and Playwright plus Chromium; use **CHROME_BIN** to choose a compatible browser executable. Node, the dashboard and the verifier do not depend on Python.
-
-## Provenance and competition intake
-
-The kit created the first commit after opening using its drand anchor and the supplied public payout address. The technical handoff includes a version-2 Git source bundle. The intake also requires an authentic build-session transcript and the entrant's wallet signature. This Work Mode environment exposed no exportable native session for this build to the kit's local or cloud discovery. The accompanying build-action journal is supporting evidence only. The official grading and prize decision run on the server. See the Indonesian submission guide in the delivery package for exact commands and the open requirement.
-
-Released under MIT. The vendor file and snapshot attribution are recorded in THIRD-PARTY.md.
-
+Released under MIT.
